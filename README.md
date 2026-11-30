@@ -1,183 +1,279 @@
-# MarketOps — Desarrollo Web (Entrega 2)
+# MarketOps — Desarrollo Web (Tarea 3: MongoDB + JWT + AWS)
 
 ## 1. Descripción del proyecto
 
-MarketOps es una plataforma web que estamos desarrollando en grupo para la asignatura de Desarrollo Web.
+MarketOps es una plataforma web desarrollada para la asignatura de Desarrollo Web orientada a la gestión y administración de un market, permitiendo organizar productos, inventario, ventas y ganancias en un solo lugar.
 
-La idea del proyecto es facilitar la organización de un market, permitiendo tener en un mismo lugar información relacionada con productos, inventario, ventas y ganancias.
+En esta tercera entrega la aplicación evoluciona desde archivos JSON estáticos hacia una arquitectura completa con **frontend en HTML + Alpine.js**, **API REST en Express**, **persistencia en MongoDB** y **autenticación y autorización con JWT**. Cada usuario registrado cuenta con sus propios datos privados en la base de datos.
 
-La plataforma cuenta con un Dashboard principal, secciones de Inventario y Ganancias, y una página de inicio de sesión. En esta segunda entrega, la información deja de estar escrita directamente en el HTML: los datos se cargan desde archivos JSON mediante `fetch()` y las páginas se vuelven interactivas con **Alpine.js**.
+- **Proyecto seleccionado:** MarketOps
+- **Integrantes:** [Agregar nombres de los integrantes]
+- **URL pública:** http://100.57.75.198/
+- **Elastic IP:** 100.57.75.198
+- **Repositorio:** https://github.com/Yorxh14/MarketOps_DesarrolloWeb
 
-## 2. Tecnologías utilizadas
+---
+
+## 2. Arquitectura y tecnologías utilizadas
+
+1. **Nginx (`1.28.3`)** sirve las vistas estáticas desde `/var/www/html/` y actúa como proxy inverso redirigiendo las rutas `/api/` hacia `http://127.0.0.1:3000`.
+2. **API Express (`api/server.js`)** escucha únicamente en `127.0.0.1:3000` y es administrada en segundo plano mediante **PM2** (`api-marketops`).
+3. **MongoDB** se ejecuta localmente en `127.0.0.1:27017` (sin exposición pública) para persistir los usuarios y productos de cada cuenta.
 
 | Tecnología | Uso en el proyecto |
 |---|---|
-| HTML5 | Estructura y contenido de las páginas. |
-| CSS3 | Estilos propios (`css/style.css`). |
-| JavaScript | Lógica de los componentes, carga de datos y validaciones (`js/app.js`). |
-| Alpine.js 3.14.9 (CDN) | Estado reactivo e interacciones (`x-data`, `x-model`, `x-for`, `x-show`, `@click`, `@submit.prevent`). |
-| JSON | Archivos de datos en la carpeta `datos/`. |
-| Bootstrap 5.3.8 (CDN) | Grilla, tarjetas, tablas, menú desplegable, alertas y diseño adaptable. |
-| Chart.js (CDN) | Gráfico de barras del Dashboard. |
-| Git y GitHub | Control de versiones y trabajo colaborativo. |
-| AWS EC2 + Ubuntu | Servidor donde se aloja la página. |
-| Nginx | Servidor web que publica la página. |
+| HTML5 / CSS3 | Estructura de vistas y estilos propios (`css/style.css`, incluyendo `[x-cloak]`). |
+| Bootstrap 5.3.8 (CDN) | Diseño adaptable, tarjetas, tablas, formularios y alertas. |
+| Alpine.js 3.14.9 (CDN) | Estado reactivo, validaciones, búsquedas, filtros y manejo de vistas (`js/app.js`). |
+| Chart.js (CDN) | Gráfico de facturación y ganancia por categoría en el Dashboard. |
+| Node.js + Express 5 | API REST, validaciones de entrada y middleware de autenticación (`api/server.js`). |
+| MongoDB (`mongodb` 7) | Base de datos NoSQL (`marketops`) para usuarios y productos persistentes. |
+| bcrypt + jsonwebtoken | Hash seguro de contraseñas (12 rondas) y firma/verificación de JWT (`HS256`). |
+| AWS EC2 + Nginx + PM2 | Despliegue en Ubuntu con Elastic IP, proxy inverso y gestión del proceso de la API. |
 
-## 3. Estructura del repositorio
+---
 
-```
+## 3. Estructura del proyecto
+
+```text
 MarketOps_DesarrolloWeb/
+├── api/
+│   ├── package.json
+│   ├── package-lock.json
+│   └── server.js
 ├── css/
 │   └── style.css
-├── datos/
-│   ├── cuentas.json
-│   ├── ganancias.json
-│   └── inventario.json
 ├── js/
 │   └── app.js
 ├── ganancias.html
 ├── index.html
 ├── inventario.html
+├── registro.html
 ├── sesion.html
+├── .gitignore
 └── README.md
 ```
 
 | Archivo | Descripción |
 |---|---|
-| `index.html` | Dashboard: stock bajo, ventas totales, gráfico por categoría y artículos populares. |
-| `inventario.html` | Tabla de productos con búsqueda, filtro por categoría y botón de ayuda. |
-| `ganancias.html` | Tabla de ganancias por producto, con barra de progreso, búsqueda y filtro. |
-| `sesion.html` | Formulario de inicio de sesión con validación. |
-| `css/style.css` | Estilos propios, incluida la regla `[x-cloak]`. |
-| `js/app.js` | Funciones auxiliares y componentes Alpine.js: `dashboard()`, `inventario()`, `ganancias()` y `sesionApp()`. |
-| `datos/inventario.json` | 14 productos con `id`, `nombre`, `categoria`, `cantidad` y `precio`. |
-| `datos/ganancias.json` | 14 registros con `id`, `nombre`, `categoria`, `unidades_vendidas`, `ingresos` y `ganancia`. |
-| `datos/cuentas.json` | Cuentas de prueba para el inicio de sesión (`correo`, `contrasena`, `activo`). |
+| `index.html` | Dashboard autenticado: perfil del usuario, stock bajo, ventas totales, gráfico por categoría y artículos populares. |
+| `inventario.html` | Inventario del usuario con búsqueda, filtro por categoría, formulario para agregar productos y registro de ventas (`Vender 1`). |
+| `ganancias.html` | Tabla de ganancias por producto con barras de progreso, búsqueda y filtro por categoría. |
+| `sesion.html` | Formulario de inicio de sesión conectado a `POST /api/login`. |
+| `registro.html` | Formulario de registro de nuevas cuentas conectado a `POST /api/registro`. |
+| `js/app.js` | Componentes Alpine.js (`sesionApp`, `registroApp`, `dashboard`, `inventario`, `ganancias`) y helper `fetchProtegido()` con envío automático de JWT. |
+| `css/style.css` | Estilos personalizados y regla `[x-cloak]`. |
+| `api/server.js` | Servidor Express, conexión a MongoDB, middleware `requireJWT` y endpoints públicos y protegidos. |
+| `api/package.json` | Dependencias y script de inicio de la API (`express`, `mongodb`, `bcrypt`, `jsonwebtoken`). |
 
-## 4. Funcionalidades implementadas
+---
 
-### 4.1 Dashboard (`index.html`, componente `dashboard()`)
-- **Stock bajo:** los 9 productos con menos unidades en inventario.
-- **Ventas totales:** suma de los ingresos registrados, en pesos chilenos (CLP).
-- **Gráfico de facturación y ganancia por categoría:** gráfico de barras (Chart.js) generado a partir de `datos/ganancias.json`.
-- **Artículos populares:** los 9 productos con más unidades vendidas.
+## 4. Rutas de la API
 
-### 4.2 Inventario (`inventario.html`, componente `inventario()`)
-- Tabla con ID, nombre, categoría, cantidad (stock) y precio de cada producto.
-- Búsqueda por nombre en tiempo real.
-- Filtro por categoría. Las categorías del menú se generan a partir de los datos.
-- Botón de ayuda que muestra u oculta instrucciones de uso.
+### 4.1 Rutas públicas (sin JWT)
 
-### 4.3 Ganancias (`ganancias.html`, componente `ganancias()`)
-- Tabla con ID, nombre, categoría y ganancia de cada producto.
-- Barra de progreso proporcional a la mayor ganancia, de color verde, amarillo o rojo según el porcentaje.
-- Búsqueda por nombre y filtro por categoría.
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/api/registro` | Valida nombre, correo y contraseña (mín. 8 caracteres), guarda la contraseña como hash `bcrypt` (coste 12) y carga 14 productos base asociados al nuevo usuario. |
+| `POST` | `/api/login` | Verifica credenciales contra el hash almacenado y devuelve un JWT firmado (`HS256`, vigencia `1h`) junto con nombre y correo del usuario. |
 
-### 4.4 Inicio de sesión (`sesion.html`, componente `sesionApp()`)
-- Formulario con correo, contraseña y opción "Mostrar contraseña".
-- Validación de los datos y verificación de la cuenta contra `datos/cuentas.json`.
+### 4.2 Rutas protegidas (requieren `Authorization: Bearer <token>`)
 
-### 4.5 Navegación
-- Menú lateral para moverse entre Dashboard, Inventario y Ganancias, y un botón de acceso a "Iniciar Sesión" en el Dashboard.
+Todas las rutas internas validan el JWT mediante `requireJWT`. Si falta el token, es inválido o venció, la API responde **HTTP 401**. Además, el servidor autoriza cada solicitud usando el `userId` (`sub`) extraído del token para que ningún usuario pueda ver ni modificar datos de otro.
 
-## 5. Implementación con Alpine.js
+| Método | Ruta | Descripción y autorización |
+|---|---|---|
+| `GET` | `/api/perfil` | Devuelve `id`, `nombre`, `correo` y `activo` del usuario autenticado (excluye `claveHash`). |
+| `GET` | `/api/productos` | Lista exclusivamente los productos donde `usuarioId === req.auth.userId`. |
+| `POST` | `/api/productos` | Crea un producto en MongoDB asociándolo al `usuarioId` autenticado. |
+| `PATCH` | `/api/productos/:id/venta` | Registra la venta de unidades, descuenta stock y suma ingresos/ganancias. Si el producto pertenece a otro usuario responde **HTTP 403**. |
 
-### 5.1 Manejo de estado
-Cada página declara su componente con `x-data` (por ejemplo, `x-data="inventario()"`). Las funciones que devuelven el estado y los métodos están en `js/app.js`. Los datos derivados, como `filtrados`, `categorias`, `populares` o `pocoStock`, se calculan con *getters*, así que la vista se actualiza automáticamente cuando cambia el estado.
+---
 
-### 5.2 Carga de archivos JSON con `fetch()`
-La función `cargarJSON(url)` realiza la petición con `fetch()`, verifica que la respuesta sea correcta (`respuesta.ok`) y que el contenido sea una lista. Los componentes la llaman en su método `init()`, que Alpine.js ejecuta automáticamente al iniciar:
+## 5. Colecciones de MongoDB
 
-```js
-async init() {
-    try {
-        this.productos = await cargarJSON("datos/inventario.json");
-    } catch (e) {
-        this.error = mensajeError("datos/inventario.json", e);
-    } finally {
-        this.cargando = false;
-    }
-}
+Base de datos: **`marketops`** (escuchando únicamente en `127.0.0.1:27017`).
+
+- **`usuarios`**
+  - Campos: `_id`, `nombre`, `correo`, `correoNormalizado`, `claveHash`, `activo`, `creadoEn`.
+  - Índice único en `correoNormalizado` para impedir registros duplicados.
+  - Nunca se guardan contraseñas en texto plano ni se expone `claveHash` en las respuestas.
+- **`productos`**
+  - Campos: `_id`, `usuarioId`, `codigo`, `nombre`, `categoria`, `cantidad`, `precio`, `costo`, `unidades_vendidas`, `ingresos`, `ganancia`, `creadoEn`.
+  - Índice en `usuarioId` para aislar y consultar rápidamente los productos de cada usuario.
+
+---
+
+## 6. Flujo de autenticación y autorización con JWT
+
+1. El usuario se registra en `registro.html` (`POST /api/registro`) e inicia sesión en `sesion.html` (`POST /api/login`).
+2. Al validar credenciales, `api/server.js` firma un JWT con `process.env.JWT_SECRET` usando `algorithm: "HS256"`, `issuer: "api-marketops"`, `audience: "web-marketops"`, `expiresIn: "1h"` y `sub: <userId>`.
+3. El frontend guarda el token en `localStorage` (`marketops_token`) y lo adjunta en cada petición protegida mediante `fetchProtegido()` en la cabecera `Authorization: Bearer <token>`.
+4. En cada ruta interna, `requireJWT` verifica la firma, emisor, audiencia y vencimiento. Si la API devuelve `401`, el frontend limpia la sesión y redirige a `sesion.html`.
+
+---
+
+## 7. Variables de entorno del servidor
+
+Se configuran exclusivamente en el entorno del servidor AWS (no se incluyen en el repositorio ni se exponen al navegador):
+
+| Variable | Obligatoria | Valor por defecto | Descripción |
+|---|---|---|---|
+| `JWT_SECRET` | Sí | — | Clave secreta para firmar y verificar tokens JWT. Si falta, la API detiene su arranque. |
+| `PORT` | No | `3000` | Puerto local donde escucha Express (`127.0.0.1`). |
+| `MONGODB_URI` | No | `mongodb://127.0.0.1:27017` | URI de conexión local a MongoDB. |
+| `DB_NAME` | No | `marketops` | Nombre de la base de datos en MongoDB. |
+
+---
+
+## 8. Ejecución y administración con PM2
+
+```bash
+# Instalar dependencias del backend (una sola vez)
+cd /home/ubuntu/api
+npm install
+
+# Iniciar la API inyectando la variable secreta en el servidor
+JWT_SECRET="<CLAVE_SECRETA_DEL_SERVIDOR>" pm2 start server.js --name api-marketops --update-env
+
+# Guardar la lista de procesos y verificar estado/logs
+pm2 save
+pm2 status
+pm2 logs api-marketops
+
+# Reiniciar la API
+pm2 restart api-marketops
+
+# Detener la API
+pm2 stop api-marketops
 ```
 
-El inicio de sesión carga `datos/cuentas.json` del mismo modo, con `x-init="cargarCuentas()"`.
+---
 
-### 5.3 Búsquedas dinámicas con `x-model`
-En Inventario y Ganancias, el campo de búsqueda está enlazado con `x-model="busqueda"`. El *getter* `filtrados` combina el texto buscado, sin distinguir mayúsculas, con la categoría seleccionada, y la tabla se actualiza mientras el usuario escribe. El filtro de categoría cambia la variable `categoria` con `@click.prevent`.
+## 9. Pruebas reproducibles y resultados obtenidos
 
-### 5.4 Listados con `x-for` y `:key`
-Las tablas y listas se generan con `<template x-for>` y una clave única por elemento:
+Las pruebas se ejecutaron contra la instancia desplegada en AWS (`http://100.57.75.198`).
 
-```html
-<template x-for="r in filtrados" :key="r.id">
-    <tr>
-        <th scope="row" x-text="r.id"></th>
-        <td x-text="r.nombre"></td>
-        ...
-    </tr>
-</template>
+### Prueba 1: Registro e inicio de sesión (datos válidos e inválidos)
+
+```bash
+# Registro válido
+curl -s -w "\nHTTP %{http_code}\n" -X POST [http://100.57.75.198/api/registro](http://100.57.75.198/api/registro) \
+  -H "Content-Type: application/json" \
+  -d '{"nombre":"Usuario A","correo":"usera_demo@test.com","contrasena":"Password123"}'
+
+# Registro inválido
+curl -s -w "\nHTTP %{http_code}\n" -X POST [http://100.57.75.198/api/registro](http://100.57.75.198/api/registro) \
+  -H "Content-Type: application/json" \
+  -d '{"nombre":"A","correo":"correo-malo","contrasena":"123"}'
+
+# Login inválido
+curl -s -w "\nHTTP %{http_code}\n" -X POST [http://100.57.75.198/api/login](http://100.57.75.198/api/login) \
+  -H "Content-Type: application/json" \
+  -d '{"correo":"usera_demo@test.com","contrasena":"ClaveMala999"}'
+
+# Login válido
+curl -s -w "\nHTTP %{http_code}\n" -X POST [http://100.57.75.198/api/login](http://100.57.75.198/api/login) \
+  -H "Content-Type: application/json" \
+  -d '{"correo":"usera_demo@test.com","contrasena":"Password123"}'
 ```
 
-Se usa en las tablas de Inventario y Ganancias, en las opciones del filtro de categoría (`:key="c"`) y en las secciones "Stock bajo" y "Artículos populares" del Dashboard.
+**Resultado obtenido:**
+```text
+-- Registro válido Usuario A:
+{"mensaje":"Cuenta creada con éxito. Ahora puedes iniciar sesión."}
+HTTP 201
 
-### 5.5 Botón de ayuda con `x-show`
-En Inventario, el componente `inventario()` incluye la variable reactiva `mostrarAyuda` (inicialmente `false`):
+-- Registro inválido:
+{"mensaje":"Ingresa un nombre de al menos 2 caracteres."}
+HTTP 400
 
-```html
-<button type="button" class="btn btn-outline-primary btn-sm mb-3"
-    @click="mostrarAyuda = !mostrarAyuda"
-    x-text="mostrarAyuda ? 'Ocultar ayuda' : 'Mostrar ayuda'">Mostrar ayuda</button>
-<div class="alert alert-info" x-show="mostrarAyuda" x-cloak>
-    ...
-</div>
+-- Login inválido:
+{"mensaje":"Correo o contraseña incorrectos."}
+HTTP 401
+
+-- Login válido Usuario A:
+Token A recibido: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ... (HTTP 200)
 ```
 
-- `@click` alterna el valor de `mostrarAyuda`.
-- `x-show` muestra u oculta la sección de ayuda sin recargar la página.
-- `x-text` cambia el texto del botón entre "Mostrar ayuda" y "Ocultar ayuda".
+### Prueba 2: Rutas internas rechazan solicitudes sin JWT
 
-La ayuda explica cómo buscar productos, aplicar filtros por categoría, consultar el stock y leer la información de la tabla.
+```bash
+curl -s -w "\nHTTP %{http_code}\n" [http://100.57.75.198/api/perfil](http://100.57.75.198/api/perfil)
+curl -s -w "\nHTTP %{http_code}\n" [http://100.57.75.198/api/productos](http://100.57.75.198/api/productos)
+```
 
-### 5.6 Validación de formularios con `@submit.prevent`
-El formulario de `sesion.html` usa `@submit.prevent="validarLogin()"`, que evita el envío tradicional y valida los datos con JavaScript:
+**Resultado obtenido:**
+```text
+{"mensaje":"Falta token de autenticación (Bearer)."}
+HTTP 401
+{"mensaje":"Falta token de autenticación (Bearer)."}
+HTTP 401
+```
 
-- El correo debe contener `@gmail.com`.
-- La contraseña no puede estar vacía.
-- Si los datos son válidos, se busca la cuenta en `datos/cuentas.json`. Si coincide y está activa, se redirige al Dashboard. Si no, se muestra "Correo o contraseña incorrectos" o "Esta cuenta esta desactivada".
+### Prueba 3: Token inválido o vencido
 
-Los mensajes de error se muestran bajo cada campo con `x-show` y `x-text`. La opción "Mostrar contraseña" usa `x-model="verPass"` y `x-bind:type` para cambiar el tipo del campo.
+```bash
+curl -s -w "\nHTTP %{http_code}\n" [http://100.57.75.198/api/productos](http://100.57.75.198/api/productos) \
+  -H "Authorization: Bearer token.invalido.123"
+```
 
-### 5.7 Estados de carga, error y búsquedas sin resultados
-Los componentes `dashboard()`, `inventario()` y `ganancias()` manejan las variables `cargando` y `error`:
+**Resultado obtenido:**
+```text
+{"mensaje":"Token inválido o vencido."}
+HTTP 401
+```
 
-- **Cargando:** mientras se obtienen los datos se muestra una alerta ("Cargando inventario...", "Cargando ganancias...", "Cargando datos del dashboard...").
-- **Error:** si el archivo JSON no se puede cargar, se muestra una alerta roja con el archivo y el motivo del error.
-- **Sin resultados:** si la búsqueda o el filtro no encuentra coincidencias, se muestra "No hay productos que coincidan con la búsqueda o el filtro.". El Dashboard muestra mensajes equivalentes cuando no hay ventas o productos.
-- En el inicio de sesión, si no se puede cargar `cuentas.json` se muestra "Error conectando con la base de datos de cuentas."
+### Prueba 4: Aislamiento de datos privados entre usuarios
 
-Además, la directiva `x-cloak`, junto con la regla `[x-cloak] { display: none !important; }` de `style.css`, evita que estos mensajes aparezcan antes de que Alpine.js termine de iniciar.
+```bash
+# 1. Usuario A crea "Producto Secreto A" con TOKEN_A
+curl -s -X POST [http://100.57.75.198/api/productos](http://100.57.75.198/api/productos) \
+  -H "Authorization: Bearer <TOKEN_A>" -H "Content-Type: application/json" \
+  -d '{"nombre":"Producto Secreto A","categoria":"Alimentos","cantidad":10,"precio":2000,"costo":1000}'
 
-## 6. Ejecución local
+# 2. Usuario B intenta registrar una venta sobre el producto de Usuario A
+curl -s -w "\nHTTP %{http_code}\n" -X PATCH [http://100.57.75.198/api/productos/](http://100.57.75.198/api/productos/)<ID_PRODUCTO_A>/venta \
+  -H "Authorization: Bearer <TOKEN_B>" -H "Content-Type: application/json" \
+  -d '{"unidades":1}'
 
-El proyecto es un sitio estático y no requiere instalación ni backend. Como los datos se cargan con `fetch()`, **debe abrirse desde un servidor local**: al abrir los archivos con doble clic (`file://`), el navegador bloquea la lectura de los JSON.
+# 3. Verificar que el producto de Usuario A no aparece en la lista de Usuario B
+curl -s [http://100.57.75.198/api/productos](http://100.57.75.198/api/productos) -H "Authorization: Bearer <TOKEN_B>" | grep -c "Producto Secreto A"
+```
 
-1. Clonar el repositorio:
-   ```bash
-   git clone https://github.com/Yorxh14/MarketOps_DesarrolloWeb.git
-   cd MarketOps_DesarrolloWeb
-   ```
-2. Levantar un servidor local, por ejemplo con Python:
-   ```bash
-   python3 -m http.server 8000
-   ```
-   o con la extensión *Live Server* de Visual Studio Code.
-3. Abrir `http://localhost:8000` en el navegador.
+**Resultado obtenido:**
+```text
+Producto creado por Usuario A -> _id: 6b0e0663ae66b3dd305c1d0b
+-- Usuario B intenta modificar producto de Usuario A:
+{"mensaje":"No tienes permiso para modificar este producto."}
+HTTP 403
+-- ¿Usuario B ve 'Producto Secreto A' en su lista?:
+Coincidencias encontradas: 0
+```
 
-Se requiere conexión a internet, ya que Bootstrap, Chart.js y Alpine.js se cargan desde CDN.
+### Prueba 5: Persistencia después de reiniciar la API
 
-## 7. Despliegue en AWS EC2
+```bash
+pm2 restart api-marketops
+curl -s [http://100.57.75.198/api/productos](http://100.57.75.198/api/productos) -H "Authorization: Bearer <TOKEN_A>" | grep -c "Producto Secreto A"
+```
 
-Para publicar MarketOps utilizamos una instancia de AWS EC2 con Ubuntu y Nginx.
+**Resultado obtenido:**
+```text
+-- ¿Sigue existiendo 'Producto Secreto A' para Usuario A después del reinicio?:
+Coincidencias encontradas: 1
+```
 
-- **Dirección IP pública:** 100.57.75.198 (Matias Sepulveda)
-- **Enlace de acceso a MarketOps:** http://100.57.75.198/
+### Prueba 6: Comunicación frontend → Nginx → API
+
+```bash
+curl -sI [http://100.57.75.198/](http://100.57.75.198/) | grep -E "HTTP/|Server:"
+```
+
+**Resultado obtenido:**
+```text
+HTTP/1.1 200 OK
+Server: nginx/1.28.3 (Ubuntu)
+```
+
+Desde el navegador en `http://100.57.75.198/` se verificó el flujo completo: registro en `registro.html`, inicio de sesión en `sesion.html`, carga del dashboard y gráficos en `index.html`, creación de productos y registro de ventas en `inventario.html`, y actualización automática de barras en `ganancias.html`, comunicándose con la API a través de `/api/` mediante el proxy inverso de Nginx.
