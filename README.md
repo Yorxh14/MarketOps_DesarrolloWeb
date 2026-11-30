@@ -7,7 +7,7 @@ MarketOps es una plataforma web desarrollada para la asignatura de Desarrollo We
 En esta tercera entrega la aplicación evoluciona desde archivos JSON estáticos hacia una arquitectura completa con **frontend en HTML + Alpine.js**, **API REST en Express**, **persistencia en MongoDB** y **autenticación y autorización con JWT**. Cada usuario registrado cuenta con sus propios datos privados en la base de datos.
 
 - **Proyecto seleccionado:** MarketOps
-- **Integrantes:** [Benjamín Huerta, Jorge Clavijo, Matías Sepulveda]
+- **Integrantes:** [Jorge Clavijo, Benjamín Huerta, Matías Sepulveda]
 - **URL pública:** http://100.57.75.198/
 - **Elastic IP:** 100.57.75.198
 - **Repositorio:** https://github.com/Yorxh14/MarketOps_DesarrolloWeb
