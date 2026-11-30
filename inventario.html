@@ -1,21 +1,16 @@
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
-        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
     <link rel="stylesheet" href="css/style.css">
-    <title>MarketOps</title>
+    <title>MarketOps - Inventario</title>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
 </head>
-
 <body>
     <div class="container-fluid">
-
         <div class="row min-vh-100">
-
             <div class="col-12 col-md-2 bg-dark text-white p-3">
                 <h4 class="alinearCentro">Secciones</h4>
                 <hr>
@@ -24,88 +19,126 @@
                         <a class="nav-link text-white-50 fs-5 py-4 px-6" href="index.html">Dashboard</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link active text-white fw-bold fs-4 py-3 px-2" aria-current="page"
-                            href="inventario.html">Inventario</a>
+                        <a class="nav-link active text-white fw-bold fs-4 py-3 px-2" aria-current="page" href="inventario.html">Inventario</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link text-white-50 fs-5 py-4 px-6" href="ganancias.html">Ganancias</a>
                     </li>
-
                 </ul>
             </div>
-            
+
             <div class="col-12 col-md-10 bg-light text-dark p-4" x-data="inventario()">
-                <h2 class="text-center">Inventario</h2>
-                <button type="button" class="btn btn-outline-primary btn-sm mb-3" @click="mostrarAyuda = !mostrarAyuda"
-                    x-text="mostrarAyuda ? 'Ocultar ayuda' : 'Mostrar ayuda'">Mostrar ayuda</button>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="mb-0">Inventario</h2>
+                    <button type="button" class="btn btn-outline-danger btn-sm" @click="cerrarSesion()">Cerrar Sesión</button>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm" @click="mostrarAyuda = !mostrarAyuda"
+                        x-text="mostrarAyuda ? 'Ocultar ayuda' : 'Mostrar ayuda'">Mostrar ayuda</button>
+                    <button type="button" class="btn btn-success btn-sm" @click="mostrarFormulario = !mostrarFormulario"
+                        x-text="mostrarFormulario ? 'Cancelar nuevo producto' : '+ Agregar producto'">+ Agregar producto</button>
+                </div>
+
+                <div class="card p-3 mb-3 shadow-sm" x-show="mostrarFormulario" x-cloak>
+                    <h5 class="mb-3">Nuevo producto en MongoDB</h5>
+                    <form @submit.prevent="agregarProducto()" class="row g-2">
+                        <div class="col-12 col-md-3">
+                            <label class="form-label small">Nombre</label>
+                            <input type="text" class="form-control" x-model="nuevo.nombre" placeholder="Ej: Café grano" required>
+                        </div>
+                        <div class="col-12 col-md-2">
+                            <label class="form-label small">Categoría</label>
+                            <input type="text" class="form-control" x-model="nuevo.categoria" placeholder="Alimentos" required>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <label class="form-label small">Stock inicial</label>
+                            <input type="number" class="form-control" x-model.number="nuevo.cantidad" min="0" required>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <label class="form-label small">Precio venta</label>
+                            <input type="number" class="form-control" x-model.number="nuevo.precio" min="1" required>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <label class="form-label small">Costo unit.</label>
+                            <input type="number" class="form-control" x-model.number="nuevo.costo" min="0" required>
+                        </div>
+                        <div class="col-12 col-md-1 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary w-100" :disabled="guardando">Guardar</button>
+                        </div>
+                    </form>
+                </div>
+
                 <div class="alert alert-info" x-show="mostrarAyuda" x-cloak>
                     <h5 class="alert-heading">¿Cómo usar el inventario?</h5>
                     <ul class="mb-0">
-                        <li><strong>Buscar productos:</strong> escribe el nombre del producto en el campo "Buscar producto" y la tabla se filtrará mientras escribes.</li>
-                        <li><strong>Aplicar filtros:</strong> usa el botón "Filtrar Categoria" para ver solo una categoría, o selecciona "Mostrar todos" para volver a la lista completa.</li>
-                        <li><strong>Consultar stock:</strong> la columna "Cantidad" indica las unidades disponibles de cada producto.</li>
-                        <li><strong>Visualizar la información:</strong> la tabla muestra el ID, nombre, categoría, cantidad y precio (CLP) de cada producto. Si ningún producto coincide con la búsqueda o el filtro, se mostrará un aviso.</li>
+                        <li><strong>Buscar y filtrar:</strong> escribe el nombre o filtra por categoría para encontrar productos al instante.</li>
+                        <li><strong>Agregar producto:</strong> crea nuevos artículos asociados exclusivamente a tu usuario en MongoDB.</li>
+                        <li><strong>Registrar venta:</strong> haz clic en "Vender 1" para descontar stock y sumar ingresos y ganancias automáticamente.</li>
                     </ul>
                 </div>
+
                 <label for="search" class="form-label">Buscar producto:</label>
                 <input type="text" class="form-control mb-3" id="search" x-model="busqueda" placeholder="Ingrese el nombre del producto">
-                <div class="dropdown">
-                    <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" x-text="categoria === 'todos' ? 'Filtrar Categoria' : 'Categoria: ' + categoria">
-                        Filtrar Categoria
+
+                <div class="dropdown mb-3">
+                    <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                        x-text="categoria === 'todos' ? 'Filtrar Categoría' : 'Categoría: ' + categoria">
+                        Filtrar Categoría
                     </button>
                     <ul class="dropdown-menu">
                         <template x-for="c in categorias" :key="c">
                             <li><a class="dropdown-item" href="#" @click.prevent="categoria = c" x-text="c"></a></li>
                         </template>
-                        <li>
-                            <hr class="dropdown-divider">
-                        </li>
+                        <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item" href="#" @click.prevent="categoria = 'todos'">Mostrar todos</a></li>
                     </ul>
                 </div>
-                <br>
 
                 <div x-show="cargando" x-cloak class="alert alert-info">Cargando inventario...</div>
+                <div x-show="exito" x-cloak class="alert alert-success" x-text="exito"></div>
                 <div x-show="error" x-cloak class="alert alert-danger" x-text="error"></div>
                 <div x-show="!cargando && !error && filtrados.length === 0" x-cloak class="alert alert-warning">
                     No hay productos que coincidan con la búsqueda o el filtro.
                 </div>
 
                 <div class="table-responsive">
-
-                    <table class="table">
+                    <table class="table align-middle">
                         <thead class="table-dark">
                             <tr>
                                 <th>ID</th>
                                 <th>Nombre</th>
-                                <th>Categoria</th>
+                                <th>Categoría</th>
                                 <th>Cantidad</th>
                                 <th>Precio</th>
+                                <th>Acción</th>
                             </tr>
-
                         </thead>
                         <tbody>
-                            <template x-for="r in filtrados" :key="r.id">
+                            <template x-for="r in filtrados" :key="r._id">
                                 <tr>
                                     <th scope="row" x-text="r.id"></th>
                                     <td x-text="r.nombre"></td>
                                     <td x-text="r.categoria"></td>
                                     <td x-text="r.cantidad"></td>
                                     <td x-text="clp(r.precio)"></td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-outline-success"
+                                            :disabled="r.cantidad <= 0"
+                                            @click="registrarVenta(r)">
+                                            Vender 1
+                                        </button>
+                                    </td>
                                 </tr>
                             </template>
                         </tbody>
                     </table>
                 </div>
             </div>
-
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
     <script src="js/app.js"></script>
 </body>
-
 </html>

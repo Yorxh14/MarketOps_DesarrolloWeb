@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Cuenta - MarketOps</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+    <link rel="stylesheet" href="css/style.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div class="d-flex justify-content-center align-items-center vh-100 bg-light px-3">
+        <form class="card shadow rounded-4 p-4 ajusteSesion" x-data="registroApp()" @submit.prevent="registrar()">
+            <h2 class="colorIniciarSesion">Crear Cuenta</h2>
+            <p class="tamanoP">Regístrate en MarketOps para gestionar tu propio inventario y ganancias</p>
+            <hr>
+            <div class="mb-3">
+                <label class="form-label" for="nombreReg">Nombre</label>
+                <input type="text" class="form-control" id="nombreReg" placeholder="Tu nombre o negocio" x-model="nombre" required minlength="2">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="correoReg">Correo</label>
+                <input type="email" class="form-control" id="correoReg" placeholder="nombre@correo.com" x-model="correo" required>
+            </div>
+
+            <div class="mb-2">
+                <label class="form-label" for="passReg">Contraseña (mínimo 8 caracteres)</label>
+                <input :type="tipoDeInput()" class="form-control" id="passReg" placeholder="********" x-model="contrasena" required minlength="8">
+            </div>
+
+            <div class="form-check mt-2 mb-3">
+                <input class="form-check-input" type="checkbox" id="verPassReg" x-model="verPass">
+                <label class="form-check-label" for="verPassReg">Mostrar contraseña</label>
+            </div>
+
+            <div class="alert alert-danger py-2 text-center" x-show="mensajeError !== ''" x-text="mensajeError" x-cloak></div>
+            <div class="alert alert-success py-2 text-center" x-show="mensajeExito !== ''" x-text="mensajeExito" x-cloak></div>
+
+            <button type="submit" class="btn btn-success w-100" :disabled="cargando" x-text="cargando ? 'Creando cuenta...' : 'Registrarme'"></button>
+
+            <p class="text-center mt-3 mb-0 small">
+                ¿Ya tienes cuenta? <a href="sesion.html">Inicia sesión aquí</a>
+            </p>
+        </form>
+    </div>
+    <script src="js/app.js"></script>
+</body>
+</html>
